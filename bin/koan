@@ -6,6 +6,12 @@ if [ "$#" -ne 1 ]; then
   exit 1
 fi
 
+# The style checks read your code as text, so they expect formatted code.
+if ! gleam format src; then
+  echo "gleam format failed. Fix the syntax error above and try again." >&2
+  exit 1
+fi
+
 if [ "$1" = "all" ]; then
   exec gleam test
 fi
@@ -17,17 +23,15 @@ if [ ! -f "test/koans/${module}_test.gleam" ]; then
   exit 1
 fi
 
-rm -f build/dev/erlang/queen_glimmer/ebin/koans@*.beam
-gleam test >/dev/null 2>&1 || true
-
-if [ ! -f "build/dev/erlang/queen_glimmer/ebin/koans@${module}_test.beam" ]; then
-  echo "Could not compile the koans. Run 'gleam test' to see the errors." >&2
+# `gleam build` compiles the tests too. Its warnings are mostly about the
+# `todo`s you haven't reached yet, so only show its output when it fails.
+if ! build_output=$(gleam build 2>&1); then
+  echo "$build_output" >&2
+  echo "The koans don't compile. Fix the error above and try again." >&2
   exit 1
 fi
 
 erl \
-  -pa build/dev/erlang/queen_glimmer/ebin \
-  -pa build/dev/erlang/gleam_stdlib/ebin \
-  -pa build/dev/erlang/gleeunit/ebin \
+  -pa build/dev/erlang/*/ebin \
   -noshell \
-  -eval "case eunit:test('koans@${module}_test', [verbose]) of ok -> init:stop(); _ -> init:stop(1) end."
+  -eval "case eunit:test(['koans@${module}_test'], [verbose, no_tty, {report, {gleeunit_progress, [{colored, true}]}}, {scale_timeouts, 10}]) of ok -> erlang:halt(0); _ -> erlang:halt(1) end."

@@ -1,12 +1,9 @@
+//// Custom types, records, exhaustive pattern matching, and generic types.
+
 pub type Shape {
   Circle(radius: Float)
   Rectangle(width: Float, height: Float)
   Triangle(base: Float, height: Float)
-}
-
-pub type Tree(a) {
-  Leaf(a)
-  Node(left: Tree(a), right: Tree(a))
 }
 
 /// Compute the area of a shape. Use 3.14159 for pi.
@@ -15,8 +12,51 @@ pub fn area(shape: Shape) -> Float {
 }
 
 /// Return "circle", "rectangle", or "triangle".
+///
+/// Name every variant instead of ending with a catch-all `_ ->`. Then when
+/// someone adds a new shape, the compiler points at this function until it
+/// handles that shape too.
 pub fn shape_name(shape: Shape) -> String {
   todo
+}
+
+/// A custom type in place of a Bool or an Int: each value says what it means,
+/// and adding a fourth level later is easy.
+pub type Level {
+  Beginner
+  Intermediate
+  Expert
+}
+
+pub type Player {
+  Player(name: String, score: Int, level: Level)
+}
+
+/// A new player has a score of 0 and starts as a Beginner.
+///
+/// When a variable has the same name as a field, label shorthand lets you
+/// write `Player(name:, ...)` instead of `Player(name: name, ...)`.
+pub fn new_player(name: String) -> Player {
+  todo
+}
+
+/// Add points to a player's score and keep everything else the same.
+///
+/// Record update syntax copies a record with some fields changed:
+/// `Player(..player, score: 10)`. Read a field with `player.score`.
+pub fn add_points(player: Player, points: Int) -> Player {
+  todo
+}
+
+/// Move a player up one level. Experts stay Experts.
+pub fn promote(player: Player) -> Player {
+  todo
+}
+
+/// A generic type: a tree holding values of any one type `a`.
+pub type Tree(a) {
+  Leaf(a)
+  Node(left: Tree(a), right: Tree(a))
 }
 
 /// Sum every value in an integer tree.
@@ -29,7 +69,7 @@ pub fn tree_contains(tree: Tree(a), target: a) -> Bool {
   todo
 }
 
-/// Apply a function to every value in a tree.
+/// Apply a function to every value in a tree, keeping its shape.
 pub fn tree_map(tree: Tree(a), f: fn(a) -> b) -> Tree(b) {
   todo
 }

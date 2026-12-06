@@ -1,16 +1,32 @@
-import gleam/dict.{type Dict}
+//// Dictionaries, and the Option type for values that may be missing.
 
-/// Increment the count for `word`, starting from one when it is absent.
+import gleam/dict.{type Dict}
+import gleam/int
+import gleam/list
+import gleam/option.{None, Some}
+
+/// Increment the count for `word`, starting from one when it's missing.
+///
+/// `dict.upsert` updates a key whether or not it's already there. The function
+/// you give it receives an `Option(Int)`: `Some(count)` when the key exists,
+/// `None` when it doesn't. Option is for values that may be missing. For
+/// operations that can fail, Gleam uses Result.
 pub fn increment(counts: Dict(String, Int), word: String) -> Dict(String, Int) {
-  todo
+  dict.upsert(counts, word, fn(existing) {
+    todo as "case on existing: Some(count) or None"
+  })
 }
 
-/// Count how many times each word occurs.
+/// Count how many times each word occurs. Fold over the words with
+/// `increment`.
 pub fn word_count(words: List(String)) -> Dict(String, Int) {
   todo
 }
 
-/// Merge two count dictionaries, adding counts for shared keys.
+/// Merge two count dictionaries, adding the counts for shared keys.
+///
+/// gleam/dict can merge two dicts, calling a function you supply for keys in
+/// both. Named functions like `int.add` can be passed in directly.
 pub fn merge_counts(
   left: Dict(String, Int),
   right: Dict(String, Int),
@@ -18,7 +34,7 @@ pub fn merge_counts(
   todo
 }
 
-/// Sum every count in the dictionary.
+/// Sum every count in the dictionary. Two pipeline steps are enough.
 pub fn total(counts: Dict(String, Int)) -> Int {
   todo
 }

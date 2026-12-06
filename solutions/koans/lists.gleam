@@ -1,14 +1,15 @@
+//// Lists. First you build the basic tools yourself with recursion, then you
+//// use the gleam/list versions, the way real Gleam code does.
+
+import gleam/int
 import gleam/list
+import gleam/string
 
 pub fn sum(numbers: List(Int)) -> Int {
   case numbers {
     [] -> 0
     [first, ..rest] -> first + sum(rest)
   }
-}
-
-pub fn evens(numbers: List(Int)) -> List(Int) {
-  list.filter(numbers, fn(n) { n % 2 == 0 })
 }
 
 pub fn my_map(items: List(a), f: fn(a) -> b) -> List(b) {
@@ -36,6 +37,22 @@ pub fn my_fold(items: List(a), initial: b, f: fn(b, a) -> b) -> b {
   }
 }
 
-pub fn reverse(items: List(a)) -> List(a) {
-  my_fold(items, [], fn(acc, item) { [item, ..acc] })
+pub fn evens(numbers: List(Int)) -> List(Int) {
+  list.filter(numbers, int.is_even)
+}
+
+pub fn sum_of_even_squares(numbers: List(Int)) -> Int {
+  numbers
+  |> list.filter(int.is_even)
+  |> list.map(fn(n) { n * n })
+  |> int.sum
+}
+
+pub fn longest_word(words: List(String)) -> Result(String, Nil) {
+  list.reduce(words, fn(longest, word) {
+    case string.length(word) > string.length(longest) {
+      True -> word
+      False -> longest
+    }
+  })
 }
