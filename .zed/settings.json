@@ -1,0 +1,9 @@
+{
+  "load_direnv": "direct",
+  "languages": {
+    "Gleam": {
+      "tab_size": 2,
+      "format_on_save": "on"
+    }
+  }
+}

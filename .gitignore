@@ -1,0 +1,6 @@
+.direnv/
+.erlang-ls/
+_build/
+build/
+erl_crash.dump
+result

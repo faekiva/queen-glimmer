@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "$#" -ne 1 ]; then
+  echo "Usage: bin/koan <module|all>" >&2
+  exit 1
+fi
+
+if [ "$1" = "all" ]; then
+  exec gleam test
+fi
+
+module="$1"
+
+if [ ! -f "test/koans/${module}_test.gleam" ]; then
+  echo "Unknown koan: $module" >&2
+  exit 1
+fi
+
+rm -f build/dev/erlang/queen_glimmer/ebin/koans@*.beam
+gleam test >/dev/null 2>&1 || true
+
+if [ ! -f "build/dev/erlang/queen_glimmer/ebin/koans@${module}_test.beam" ]; then
+  echo "Could not compile the koans. Run 'gleam test' to see the errors." >&2
+  exit 1
+fi
+
+erl \
+  -pa build/dev/erlang/queen_glimmer/ebin \
+  -pa build/dev/erlang/gleam_stdlib/ebin \
+  -pa build/dev/erlang/gleeunit/ebin \
+  -noshell \
+  -eval "case eunit:test('koans@${module}_test', [verbose]) of ok -> init:stop(); _ -> init:stop(1) end."
