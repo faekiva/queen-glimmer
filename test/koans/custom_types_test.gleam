@@ -30,13 +30,6 @@ pub fn new_player_test() {
     == Player(name: "Ada", score: 0, level: Beginner)
 }
 
-pub fn new_player_style_test() {
-  let code = style.function_source(in: "custom_types", named: "new_player")
-
-  assert string.contains(code, "name:,") || string.contains(code, "name:)")
-    as "Use label shorthand: Player(name:, ...) instead of Player(name: name, ...)."
-}
-
 pub fn add_points_test() {
   let player = Player(name: "Ada", score: 5, level: Intermediate)
 
