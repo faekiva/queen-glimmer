@@ -10,7 +10,7 @@ pub fn add(a: Int, b: Int) -> Int {
 
 /// Build a greeting like "Hello, Gleam!". Strings join with `<>`.
 pub fn greet(name: String) -> String {
-  todo
+  "Hello, " <> name <> "!"
 }
 
 /// Classify an integer as "negative", "zero", or "positive".
@@ -18,7 +18,11 @@ pub fn greet(name: String) -> String {
 /// `case` matches literal values, and a guard adds a condition to a pattern:
 /// `n if n < 0 -> ...`.
 pub fn describe_number(n: Int) -> String {
-  todo
+  case n {
+    n if n < 0 -> "negative"
+    n if n > 0 -> "positive"
+    _ -> "zero"
+  }
 }
 
 /// Return the absolute value of an integer.
