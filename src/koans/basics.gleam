@@ -31,7 +31,7 @@ pub fn describe_number(n: Int) -> String {
 /// (https://hexdocs.pm/gleam_stdlib/gleam/int.html) and call it through the
 /// module, as `int.something(n)`. Gleam code imports modules, not functions.
 pub fn absolute(n: Int) -> Int {
-  todo
+  int.absolute_value(n)
 }
 
 /// Uppercase a message and add "!" to the end: "hi" becomes "HI!".
@@ -41,7 +41,7 @@ pub fn absolute(n: Int) -> Int {
 pub fn shout(message: String) -> String {
   message
   |> string.uppercase
-  |> todo as "pipe into a gleam/string function that adds \"!\" to the end"
+  |> fn(x) { x <> "!" }
 }
 
 /// Zero-pad an order number to four digits: 7 becomes "0007".
@@ -51,5 +51,5 @@ pub fn shout(message: String) -> String {
 pub fn order_number(id: Int) -> String {
   id
   |> int.to_string
-  |> string.pad_start(to: todo, with: todo)
+  |> string.pad_start(to: 4, with: "0")
 }
