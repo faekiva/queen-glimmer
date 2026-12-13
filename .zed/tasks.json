@@ -1,5 +1,24 @@
 [
   {
+    "label": "koan: this test",
+    "command": "$ZED_WORKTREE_ROOT/bin/koan",
+    "args": ["$ZED_FILE", "$ZED_SYMBOL"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "tags": ["gleam-test"]
+  },
+  {
+    "label": "koan: this file's module",
+    "command": "$ZED_WORKTREE_ROOT/bin/koan",
+    "args": ["$ZED_FILE"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
     "label": "koan: next failing test",
     "command": "$ZED_WORKTREE_ROOT/bin/koan",
     "args": ["next"],
@@ -12,25 +31,6 @@
     "label": "koan: pick a test",
     "command": "$ZED_WORKTREE_ROOT/bin/koan",
     "args": ["pick"],
-    "cwd": "$ZED_WORKTREE_ROOT",
-    "reveal": "always",
-    "use_new_terminal": false,
-    "allow_concurrent_runs": false
-  },
-  {
-    "label": "koan: this file's module",
-    "command": "$ZED_WORKTREE_ROOT/bin/koan",
-    "args": ["$ZED_FILE"],
-    "cwd": "$ZED_WORKTREE_ROOT",
-    "reveal": "always",
-    "use_new_terminal": false,
-    "allow_concurrent_runs": false,
-    "tags": ["gleam-test"]
-  },
-  {
-    "label": "koan: this test",
-    "command": "$ZED_WORKTREE_ROOT/bin/koan",
-    "args": ["$ZED_FILE", "$ZED_SYMBOL"],
     "cwd": "$ZED_WORKTREE_ROOT",
     "reveal": "always",
     "use_new_terminal": false,
