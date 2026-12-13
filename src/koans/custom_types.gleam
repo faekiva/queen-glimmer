@@ -1,7 +1,6 @@
 //// Custom types, records, exhaustive pattern matching, and generic types.
 
 import gleam/float
-import gleam/int
 import gleam/result
 
 pub type Shape {
@@ -83,19 +82,24 @@ pub type Tree(a) {
 /// Sum every value in an integer tree.
 pub fn tree_sum(tree: Tree(Int)) -> Int {
   case tree {
-    Node(left: Node(_, _), right: Node(_, _)) -> tree_sum(left, right)
-    Node(left: Node(left:, right:), right: Leaf(_)) -> todo
-    Node(left: Leaf(_), right:) -> todo
-    Leaf(_) -> todo
+    Leaf(value) -> value
+    Node(left:, right:) -> tree_sum(left) + tree_sum(right)
   }
 }
 
 /// Return whether a tree contains the target value.
 pub fn tree_contains(tree: Tree(a), target: a) -> Bool {
-  todo
+  case tree {
+    Leaf(value) -> value == target
+    Node(left:, right:) ->
+      tree_contains(left, target) || tree_contains(right, target)
+  }
 }
 
 /// Apply a function to every value in a tree, keeping its shape.
 pub fn tree_map(tree: Tree(a), f: fn(a) -> b) -> Tree(b) {
-  todo
+  case tree {
+    Leaf(value) -> Leaf(f(value))
+    Node(left:, right:) -> Node(tree_map(left, f), tree_map(right, f))
+  }
 }
