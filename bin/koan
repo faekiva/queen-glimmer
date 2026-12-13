@@ -1,37 +1,215 @@
 #!/usr/bin/env bash
+# Run the koans, at whatever grain you want:
+#
+#   bin/koan all                every test
+#   bin/koan next [module]      tests in koan order, stopping at the first failure
+#   bin/koan pick               pick one test with fzf and run just that one
+#   bin/koan <module> [test]    one module, or one test function in it
+#
+# <module> may be a module name (strings), a test file stem (strings_test), or a
+# path (src/koans/strings.gleam, test/koans/strings_test.gleam) — the path form
+# is what an editor task passes in.
 set -euo pipefail
 
-if [ "$#" -ne 1 ]; then
-  echo "Usage: bin/koan <module|all>" >&2
-  exit 1
-fi
+cd "$(dirname "$0")/.."
 
-# The style checks read your code as text, so they expect formatted code.
-if ! gleam format src; then
-  echo "gleam format failed. Fix the syntax error above and try again." >&2
-  exit 1
-fi
+usage() {
+  cat >&2 <<'EOF'
+Usage:
+  bin/koan all                 run every test
+  bin/koan next [module]       run tests in koan order, stop at the first failure
+  bin/koan pick                pick one test with fzf and run just that one
+  bin/koan <module> [test]     run one module, or one test function in it
 
-if [ "$1" = "all" ]; then
-  exec gleam test
-fi
+<module> may be a module name (strings), a test file stem (strings_test), or a
+path (src/koans/strings.gleam, test/koans/strings_test.gleam). Gleeunit has no
+test-name filter, so a single test is run through EUnit directly.
 
-module="$1"
+Unset editor variables such as an unexpanded $ZED_SYMBOL are ignored.
+EOF
+}
 
-if [ ! -f "test/koans/${module}_test.gleam" ]; then
-  echo "Unknown koan: $module" >&2
-  exit 1
-fi
+# The order the README suggests working in; `next` walks it in sequence.
+modules=(basics functions custom_types lists pattern_matching results dicts strings bit_arrays modelling)
 
-# `gleam build` compiles the tests too. Its warnings are mostly about the
-# `todo`s you haven't reached yet, so only show its output when it fails.
-if ! build_output=$(gleam build 2>&1); then
-  echo "$build_output" >&2
-  echo "The koans don't compile. Fix the error above and try again." >&2
-  exit 1
-fi
+eunit_options='[verbose, no_tty, {report, {gleeunit_progress, [{colored, true}]}}, {scale_timeouts, 10}]'
 
-erl \
-  -pa build/dev/erlang/*/ebin \
-  -noshell \
-  -eval "case eunit:test(['koans@${module}_test'], [verbose, no_tty, {report, {gleeunit_progress, [{colored, true}]}}, {scale_timeouts, 10}]) of ok -> erlang:halt(0); _ -> erlang:halt(1) end."
+format_and_build() {
+  # The style checks read your code as text, so they expect formatted code.
+  if ! gleam format src; then
+    echo "gleam format failed. Fix the syntax error above and try again." >&2
+    exit 1
+  fi
+
+  # `gleam build` compiles the tests too. Its warnings are mostly about the
+  # `todo`s you haven't reached yet, so only show its output when it fails.
+  if ! build_output=$(gleam build 2>&1); then
+    echo "$build_output" >&2
+    echo "The koans don't compile. Fix the error above and try again." >&2
+    exit 1
+  fi
+}
+
+# run_eunit <erlang test term>: a module list, or {Module, Function}
+run_eunit() {
+  erl \
+    -pa build/dev/erlang/*/ebin \
+    -noshell \
+    -eval "case eunit:test($1, $eunit_options) of ok -> halt(0); _ -> halt(1) end."
+}
+
+# tests_in <module>: the module's test functions, in file order
+tests_in() {
+  rg -oN --no-filename --replace '$1' '^pub fn ([a-z0-9_]+_test)\(' "test/koans/$1_test.gleam"
+}
+
+has_test() {
+  rg -q "^pub fn $2\(" "test/koans/$1_test.gleam"
+}
+
+# ordered_tests: "<module> <test>" per line, in koan order
+ordered_tests() {
+  local module test
+  for module in "${modules[@]}"; do
+    [ -f "test/koans/${module}_test.gleam" ] || continue
+    while read -r test; do
+      printf '%s %s\n' "$module" "$test"
+    done < <(tests_in "$module")
+  done
+}
+
+normalise() {
+  local arg=$1
+  arg=${arg##*/}   # drop any directory part
+  arg=${arg%.gleam} # drop the extension
+  arg=${arg%_test} # a test file stem names its module
+  case "$arg" in
+    '' | style | queen_glimmer) echo all ;;
+    *) echo "$arg" ;;
+  esac
+}
+
+known_module() {
+  local module
+  for module in "${modules[@]}"; do
+    [ "$module" = "$1" ] && return 0
+  done
+  return 1
+}
+
+require_module() {
+  if ! known_module "$1"; then
+    echo "Unknown koan: $1" >&2
+    echo "Koans: ${modules[*]}" >&2
+    exit 1
+  fi
+}
+
+run_next() {
+  local only=${1:-} module test
+  local entries=()
+  while read -r module test; do
+    if [ -n "$only" ] && [ "$module" != "$only" ]; then
+      continue
+    fi
+    entries+=("{'koans@${module}_test', ${test}}")
+  done < <(ordered_tests)
+
+  if [ ${#entries[@]} -eq 0 ]; then
+    echo "No tests found for ${only:-the koans}." >&2
+    exit 1
+  fi
+
+  local list
+  list=$(IFS=,; echo "${entries[*]}")
+
+  # Run each test quietly, in order, and only report the first one that fails —
+  # so a run tells you the next koan to work on and nothing else. The quiet pass
+  # runs EUnit without the progress reporter, so passing tests print nothing.
+  erl \
+    -pa build/dev/erlang/*/ebin \
+    -noshell \
+    -eval "
+Tests = [$list],
+Run = fun F([]) ->
+            halt(0);
+          F([{M, T} | Rest]) ->
+            case eunit:test({M, T}, [no_tty]) of
+              ok ->
+                F(Rest);
+              _ ->
+                eunit:test({M, T}, $eunit_options),
+                halt(1)
+            end
+      end,
+Run(Tests)."
+}
+
+run_pick() {
+  local choice module test
+  if ! (exec 3</dev/tty) 2>/dev/null; then
+    echo "bin/koan pick needs a terminal to show the list in." >&2
+    exit 1
+  fi
+  if ! choice=$(ordered_tests | fzf --reverse --prompt='koan> '); then
+    exit 0
+  fi
+  module=${choice%% *}
+  test=${choice##* }
+  echo "Running ${module}: ${test}"
+  run_eunit "{'koans@${module}_test', ${test}}"
+}
+
+run_selected() {
+  local module=$1 test=${2:-}
+
+  require_module "$module"
+  format_and_build
+
+  if [ -n "$test" ]; then
+    if ! has_test "$module" "$test"; then
+      echo "No test named $test in test/koans/${module}_test.gleam" >&2
+      echo "Tests: $(tests_in "$module" | tr '\n' ' ')" >&2
+      exit 1
+    fi
+    run_eunit "{'koans@${module}_test', ${test}}"
+  else
+    run_eunit "['koans@${module}_test']"
+  fi
+}
+
+# Ignore arguments that are still literal editor variables, and any that
+# expanded to nothing, so a task that the editor cannot fill in still works.
+args=()
+for arg in "$@"; do
+  case "$arg" in
+    '$ZED_'* | '') continue ;;
+  esac
+  args+=("$arg")
+done
+
+mode=${args[0]:-}
+case "$mode" in
+  '') usage; exit 1 ;;
+  all)
+    format_and_build
+    exec gleam test
+    ;;
+  next)
+    format_and_build
+    if [ -n "${args[1]:-}" ]; then
+      module=$(normalise "${args[1]}")
+      require_module "$module"
+      run_next "$module"
+    else
+      run_next
+    fi
+    ;;
+  pick)
+    format_and_build
+    run_pick
+    ;;
+  *)
+    run_selected "$(normalise "$mode")" "${args[1]:-}"
+    ;;
+esac

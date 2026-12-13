@@ -5,7 +5,7 @@ import gleam/string
 
 /// Return the sum of two integers.
 pub fn add(a: Int, b: Int) -> Int {
-  todo
+  a + b
 }
 
 /// Build a greeting like "Hello, Gleam!". Strings join with `<>`.
