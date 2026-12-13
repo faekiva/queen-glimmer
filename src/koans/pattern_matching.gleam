@@ -3,12 +3,19 @@
 
 /// Describe a list as "empty", "singleton", or "many".
 pub fn describe_list(items: List(a)) -> String {
-  todo
+  case items {
+    [] -> "empty"
+    [_] -> "singleton"
+    [_, ..] -> "many"
+  }
 }
 
 /// Return the first element, or `default` when the list is empty.
 pub fn first_or(items: List(a), default: a) -> a {
-  todo
+  case items {
+    [] -> default
+    [first, ..] -> first
+  }
 }
 
 /// Combine two lists element by element, stopping at the shorter list.

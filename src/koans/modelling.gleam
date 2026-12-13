@@ -35,30 +35,40 @@ pub opaque type Pizza {
 /// other function takes a Pizza and returns an updated one, so callers chain
 /// them in a pipeline. The label lets callers write `new(size: Large)`.
 pub fn new(size size: Size) -> Pizza {
-  todo
+  Pizza(size:, toppings: [], cheese: NormalCheese)
 }
 
 /// Add a topping to the end of the list. A topping that's already on the pizza
 /// isn't added twice.
 pub fn add_topping(pizza: Pizza, topping: Topping) -> Pizza {
-  todo
+  Pizza(..pizza, toppings: list.unique(list.append(pizza.toppings, [topping])))
 }
 
 /// Switch to extra cheese.
 pub fn extra_cheese(pizza: Pizza) -> Pizza {
-  todo
+  Pizza(..pizza, cheese: ExtraCheese)
 }
 
 /// The toppings, in the order they were added. Other modules can't read the
 /// fields of an opaque type, so they need functions like this one.
 pub fn toppings(pizza: Pizza) -> List(Topping) {
-  todo
+  pizza.toppings
 }
 
 /// The price in cents. Small is 800, Medium 1000, and Large 1200. Each
 /// topping adds 150, and extra cheese adds 200.
 pub fn price(pizza: Pizza) -> Int {
-  todo
+  let toppings_cost = list.length(pizza.toppings) * 150
+  let size_cost = case pizza.size {
+    Small -> 800
+    Medium -> 1000
+    Large -> 1200
+  }
+  let cheese_cost = case pizza.cheese {
+    ExtraCheese -> 200
+    NormalCheese -> 0
+  }
+  toppings_cost + size_cost + cheese_cost
 }
 
 /// The number of pizzas in an order, from 1 to 20.
@@ -77,7 +87,11 @@ pub type QuantityError {
 
 /// Check a requested number of pizzas and wrap it in a Quantity.
 pub fn quantity(requested: Int) -> Result(Quantity, QuantityError) {
-  todo
+  case requested {
+    requested if requested < 1 -> Error(TooFew(requested:))
+    requested if requested > 20 -> Error(TooMany(requested:))
+    _ -> Ok(Quantity(requested))
+  }
 }
 
 /// The total price in cents for `count` copies of a pizza.
@@ -85,5 +99,6 @@ pub fn quantity(requested: Int) -> Result(Quantity, QuantityError) {
 /// A type with a single constructor can be unpacked with `let`:
 /// `let Quantity(count) = count`.
 pub fn order_total(pizza: Pizza, count: Quantity) -> Int {
-  todo
+  let Quantity(count) = count
+  price(pizza) * count
 }

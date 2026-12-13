@@ -13,14 +13,18 @@ import gleam/option.{None, Some}
 /// operations that can fail, Gleam uses Result.
 pub fn increment(counts: Dict(String, Int), word: String) -> Dict(String, Int) {
   dict.upsert(counts, word, fn(existing) {
-    todo as "case on existing: Some(count) or None"
+    case existing {
+      Some(val) -> val + 1
+      None -> 1
+    }
   })
 }
 
 /// Count how many times each word occurs. Fold over the words with
 /// `increment`.
 pub fn word_count(words: List(String)) -> Dict(String, Int) {
-  todo
+  words
+  |> list.fold(from: dict.new(), with: increment)
 }
 
 /// Merge two count dictionaries, adding the counts for shared keys.
@@ -31,10 +35,10 @@ pub fn merge_counts(
   left: Dict(String, Int),
   right: Dict(String, Int),
 ) -> Dict(String, Int) {
-  todo
+  dict.combine(left, right, int.add)
 }
 
 /// Sum every count in the dictionary. Two pipeline steps are enough.
 pub fn total(counts: Dict(String, Int)) -> Int {
-  todo
+  dict.fold(counts, from: 0, with: fn(acc, _, value) { acc + value })
 }
