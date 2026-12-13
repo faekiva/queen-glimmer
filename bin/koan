@@ -89,6 +89,17 @@ normalise() {
   esac
 }
 
+# An editor passes $ZED_SYMBOL as a breadcrumb ("mod koans > fn greet_test"),
+# not a bare function name, so keep only the last segment.
+normalise_test() {
+  local test=$1
+  test=${test##*> }  # last breadcrumb segment
+  test=${test##* }   # drop a leading "fn "
+  test=${test%\(\)}  # drop an empty argument list
+  test=${test%% *}   # drop anything after the name
+  echo "$test"
+}
+
 known_module() {
   local module
   for module in "${modules[@]}"; do
@@ -167,6 +178,7 @@ run_selected() {
   format_and_build
 
   if [ -n "$test" ]; then
+    test=$(normalise_test "$test")
     if ! has_test "$module" "$test"; then
       echo "No test named $test in test/koans/${module}_test.gleam" >&2
       echo "Tests: $(tests_in "$module" | tr '\n' ' ')" >&2
